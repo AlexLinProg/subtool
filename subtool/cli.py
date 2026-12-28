@@ -1,7 +1,8 @@
 import argparse
 import sys
 
-from .formats import dump, load_file, save_file
+from .formats import detect_format, dump, load_file, save_file
+from .ops import shift
 from .timecode import format_time
 
 
@@ -11,6 +12,19 @@ def cmd_convert(args):
         save_file(cues, args.output, args.to)
     else:
         sys.stdout.write(dump(cues, args.to or "srt"))
+
+
+def write_out(cues, args):
+    fmt = getattr(args, "to", None) or detect_format("", args.input)
+    if args.output:
+        save_file(cues, args.output, getattr(args, "to", None))
+    else:
+        sys.stdout.write(dump(cues, fmt))
+
+
+def cmd_shift(args):
+    cues = load_file(args.input)
+    write_out(shift(cues, int(args.ms)), args)
 
 
 def cmd_info(args):
@@ -36,6 +50,12 @@ def main(argv=None):
     c.add_argument("-o", "--output")
     c.add_argument("--to", choices=["srt", "vtt"])
     c.set_defaults(func=cmd_convert)
+
+    s = sub.add_parser("shift", help="move all cues by N ms")
+    s.add_argument("input")
+    s.add_argument("ms", help="milliseconds, can be negative")
+    s.add_argument("-o", "--output")
+    s.set_defaults(func=cmd_shift)
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")
