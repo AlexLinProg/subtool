@@ -30,3 +30,14 @@ def sync(cues, a_old, a_new, b_old, b_new):
     if k <= 0:
         raise ValueError("points are in wrong order")
     return _map(cues, lambda t: a_new + (t - a_old) * k)
+
+
+def wrap(cues, width=42):
+    from .wrap import needs_wrap, wrap_lines
+
+    out = []
+    for c in cues:
+        if needs_wrap(c.text, width):
+            c = replace(c, text="\n".join(wrap_lines(c.text, width)))
+        out.append(c)
+    return out

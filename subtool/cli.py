@@ -3,7 +3,7 @@ import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
-from .ops import shift, stretch, sync
+from .ops import shift, stretch, sync, wrap
 from .timecode import format_time, parse_offset
 
 
@@ -65,6 +65,11 @@ def cmd_sync(args):
     write_out(sync(cues, a[0], a[1], b[0], b[1]), args)
 
 
+def cmd_wrap(args):
+    cues = load_file(args.input)
+    write_out(wrap(cues, args.width), args)
+
+
 def cmd_info(args):
     cues = load_file(args.input)
     if not cues:
@@ -110,6 +115,12 @@ def main(argv=None):
     sy.add_argument("second", help="same for a cue near the end")
     sy.add_argument("-o", "--output")
     sy.set_defaults(func=cmd_sync)
+
+    w = sub.add_parser("wrap", help="break long lines")
+    w.add_argument("input")
+    w.add_argument("-w", "--width", type=int, default=42, help="max chars in a line (42)")
+    w.add_argument("-o", "--output")
+    w.set_defaults(func=cmd_wrap)
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")
