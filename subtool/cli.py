@@ -3,7 +3,7 @@ import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
-from .ops import shift, stretch
+from .ops import shift, stretch, sync
 from .timecode import format_time, parse_offset
 
 
@@ -40,6 +40,29 @@ def cmd_stretch(args):
     cues = load_file(args.input)
     anchor = parse_offset(args.anchor) if args.anchor else 0
     write_out(stretch(cues, parse_factor(args.factor), anchor), args)
+
+
+def parse_point(s, cues):
+    # "12=00:01:05,000" - cue #12 should start from 00:01:05
+    # "00:01:02,000=00:01:05,000" - this time should become that time
+    old, sep, new = s.partition("=")
+    if not sep:
+        raise ValueError(f"point should look like 12=00:01:05,000, got {s!r}")
+    if old.strip().isdigit():
+        n = int(old)
+        if not 1 <= n <= len(cues):
+            raise ValueError(f"no cue #{n}, file has {len(cues)}")
+        old_ms = cues[n - 1].start
+    else:
+        old_ms = parse_offset(old)
+    return old_ms, parse_offset(new)
+
+
+def cmd_sync(args):
+    cues = load_file(args.input)
+    a = parse_point(args.first, cues)
+    b = parse_point(args.second, cues)
+    write_out(sync(cues, a[0], a[1], b[0], b[1]), args)
 
 
 def cmd_info(args):
@@ -80,6 +103,13 @@ def main(argv=None):
     st.add_argument("--anchor", help="time that stays in place, default 0")
     st.add_argument("-o", "--output")
     st.set_defaults(func=cmd_stretch)
+
+    sy = sub.add_parser("sync", help="fix timing by two known points")
+    sy.add_argument("input")
+    sy.add_argument("first", help="cue number or time = correct time, like 3=00:00:12,000")
+    sy.add_argument("second", help="same for a cue near the end")
+    sy.add_argument("-o", "--output")
+    sy.set_defaults(func=cmd_sync)
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")

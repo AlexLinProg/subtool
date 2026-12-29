@@ -20,3 +20,13 @@ def stretch(cues, factor, anchor=0):
     if factor <= 0:
         raise ValueError("factor must be > 0")
     return _map(cues, lambda t: anchor + (t - anchor) * factor)
+
+
+def sync(cues, a_old, a_new, b_old, b_new):
+    """Linear fix from two points: time a_old should be a_new, b_old should be b_new"""
+    if a_old == b_old:
+        raise ValueError("need two different points")
+    k = (b_new - a_new) / (b_old - a_old)
+    if k <= 0:
+        raise ValueError("points are in wrong order")
+    return _map(cues, lambda t: a_new + (t - a_old) * k)
