@@ -19,3 +19,19 @@ def format_time(ms, sep=","):
     m, ms = divmod(ms, 60_000)
     s, ms = divmod(ms, 1000)
     return f"{h:02}:{m:02}:{s:02}{sep}{ms:03}"
+
+
+_OFFSET_RE = re.compile(r"^([+-])?(\d+(?:\.\d+)?)(ms|s|m)?$")
+
+
+def parse_offset(s):
+    """'+1.5s', '-200ms', '2m', '-00:00:01,500' -> ms (int)"""
+    s = s.strip().replace(" ", "")
+    m = _OFFSET_RE.match(s)
+    if m:
+        sign, num, unit = m.groups()
+        mult = {"ms": 1, "s": 1000, "m": 60_000, None: 1}[unit]
+        ms = round(float(num) * mult)
+        return -ms if sign == "-" else ms
+    sign = -1 if s.startswith("-") else 1
+    return sign * parse_time(s.lstrip("+-"))

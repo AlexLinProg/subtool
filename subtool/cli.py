@@ -1,9 +1,10 @@
 import argparse
+import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
 from .ops import shift
-from .timecode import format_time
+from .timecode import format_time, parse_offset
 
 
 def cmd_convert(args):
@@ -24,7 +25,7 @@ def write_out(cues, args):
 
 def cmd_shift(args):
     cues = load_file(args.input)
-    write_out(shift(cues, int(args.ms)), args)
+    write_out(shift(cues, parse_offset(args.offset)), args)
 
 
 def cmd_info(args):
@@ -53,9 +54,11 @@ def main(argv=None):
 
     s = sub.add_parser("shift", help="move all cues by N ms")
     s.add_argument("input")
-    s.add_argument("ms", help="milliseconds, can be negative")
+    s.add_argument("offset", help="like 1.5s, -200ms, 2m or 00:00:01,500")
     s.add_argument("-o", "--output")
     s.set_defaults(func=cmd_shift)
+    # so "-1.5s" is read as a value and not as an option
+    s._negative_number_matcher = re.compile(r"^-\d")
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")
