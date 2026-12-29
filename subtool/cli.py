@@ -3,7 +3,7 @@ import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
-from .ops import shift
+from .ops import shift, stretch
 from .timecode import format_time, parse_offset
 
 
@@ -26,6 +26,20 @@ def write_out(cues, args):
 def cmd_shift(args):
     cues = load_file(args.input)
     write_out(shift(cues, parse_offset(args.offset)), args)
+
+
+def parse_factor(s):
+    # "1.04" or "23.976:25" (fps the subs were made for : fps of the video)
+    if ":" in s:
+        a, b = s.split(":", 1)
+        return float(a) / float(b)
+    return float(s)
+
+
+def cmd_stretch(args):
+    cues = load_file(args.input)
+    anchor = parse_offset(args.anchor) if args.anchor else 0
+    write_out(stretch(cues, parse_factor(args.factor), anchor), args)
 
 
 def cmd_info(args):
@@ -59,6 +73,13 @@ def main(argv=None):
     s.set_defaults(func=cmd_shift)
     # so "-1.5s" is read as a value and not as an option
     s._negative_number_matcher = re.compile(r"^-\d")
+
+    st = sub.add_parser("stretch", help="multiply all times by a factor")
+    st.add_argument("input")
+    st.add_argument("factor", help="like 1.04 or fps pair 23.976:25")
+    st.add_argument("--anchor", help="time that stays in place, default 0")
+    st.add_argument("-o", "--output")
+    st.set_defaults(func=cmd_stretch)
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")
