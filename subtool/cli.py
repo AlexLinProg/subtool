@@ -67,7 +67,7 @@ def cmd_sync(args):
 
 def cmd_wrap(args):
     cues = load_file(args.input)
-    write_out(wrap(cues, args.width), args)
+    write_out(wrap(cues, args.width, args.lines), args)
 
 
 def cmd_info(args):
@@ -119,6 +119,7 @@ def main(argv=None):
     w = sub.add_parser("wrap", help="break long lines")
     w.add_argument("input")
     w.add_argument("-w", "--width", type=int, default=42, help="max chars in a line (42)")
+    w.add_argument("-l", "--lines", type=int, default=2, help="max lines in a cue (2)")
     w.add_argument("-o", "--output")
     w.set_defaults(func=cmd_wrap)
 

@@ -32,12 +32,24 @@ def sync(cues, a_old, a_new, b_old, b_new):
     return _map(cues, lambda t: a_new + (t - a_old) * k)
 
 
-def wrap(cues, width=42):
-    from .wrap import needs_wrap, wrap_lines
+def wrap(cues, width=42, max_lines=2):
+    """Breaks long lines. If text still doesn't fit in max_lines,
+    the cue is split into several and its time is shared by text length"""
+    from .wrap import needs_wrap, visible_len, wrap_text
 
     out = []
     for c in cues:
-        if needs_wrap(c.text, width):
-            c = replace(c, text="\n".join(wrap_lines(c.text, width)))
-        out.append(c)
+        if not needs_wrap(c.text, width) and len(c.lines) <= max_lines:
+            out.append(c)
+            continue
+        chunks = wrap_text(c.text, width, max_lines)
+        if len(chunks) == 1:
+            out.append(replace(c, text=chunks[0]))
+            continue
+        total = sum(visible_len(ch) for ch in chunks) or 1
+        t = c.start
+        for i, ch in enumerate(chunks):
+            end = c.end if i == len(chunks) - 1 else round(t + c.duration * visible_len(ch) / total)
+            out.append(replace(c, start=t, end=end, text=ch, ident=""))
+            t = end
     return out
