@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 
 
@@ -42,7 +43,14 @@ def wrap(cues, width=42, max_lines=2):
         if not needs_wrap(c.text, width) and len(c.lines) <= max_lines:
             out.append(c)
             continue
-        chunks = wrap_text(c.text, width, max_lines)
+        text, tag = c.text, None
+        m = re.fullmatch(r"<([ibu])>(.*)</\1>", text, re.S)
+        if m and "<" not in m.group(2):
+            # whole cue is italic, keep it italic in every part
+            tag, text = m.group(1), m.group(2)
+        chunks = wrap_text(text, width, max_lines)
+        if tag:
+            chunks = [f"<{tag}>{ch}</{tag}>" for ch in chunks]
         if len(chunks) == 1:
             out.append(replace(c, text=chunks[0]))
             continue
