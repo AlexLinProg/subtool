@@ -61,3 +61,20 @@ def wrap(cues, width=42, max_lines=2):
             out.append(replace(c, start=t, end=end, text=ch, ident=""))
             t = end
     return out
+
+
+def join(parts, offsets=None, gap=0):
+    """parts - list of cue lists.
+    offsets - where each part starts in the full video (ms).
+    Without offsets each part goes right after the last cue of the previous one + gap"""
+    out = []
+    pos = 0
+    for i, cues in enumerate(parts):
+        if offsets is not None:
+            pos = offsets[i]
+        moved = shift(cues, pos)
+        out.extend(moved)
+        if moved:
+            pos = max(c.end for c in moved) + gap
+    out.sort(key=lambda c: (c.start, c.end))
+    return out

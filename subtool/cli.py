@@ -3,7 +3,7 @@ import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
-from .ops import shift, stretch, sync, wrap
+from .ops import join, shift, stretch, sync, wrap
 from .timecode import format_time, parse_offset
 
 
@@ -70,6 +70,22 @@ def cmd_wrap(args):
     write_out(wrap(cues, args.width, args.lines), args)
 
 
+def cmd_join(args):
+    parts = [load_file(f) for f in args.inputs]
+    offsets = None
+    if args.keep:
+        offsets = [0] * len(parts)
+    elif args.offset:
+        offsets = [parse_offset(o) for o in args.offset]
+        if len(offsets) == len(parts) - 1:
+            offsets.insert(0, 0)  # first part starts from 0
+        if len(offsets) != len(parts):
+            raise ValueError(f"got {len(args.offset)} offsets for {len(parts)} files")
+    cues = join(parts, offsets, parse_offset(args.gap))
+    args.input = args.inputs[0]
+    write_out(cues, args)
+
+
 def cmd_info(args):
     cues = load_file(args.input)
     if not cues:
@@ -122,6 +138,15 @@ def main(argv=None):
     w.add_argument("-l", "--lines", type=int, default=2, help="max lines in a cue (2)")
     w.add_argument("-o", "--output")
     w.set_defaults(func=cmd_wrap)
+
+    j = sub.add_parser("join", help="glue several parts into one file")
+    j.add_argument("inputs", nargs="+")
+    j.add_argument("--offset", action="append",
+                   help="start of each part in the full video, repeat for every file")
+    j.add_argument("--gap", default="0", help="pause between parts if no --offset given")
+    j.add_argument("--keep", action="store_true", help="don't move anything, just merge")
+    j.add_argument("-o", "--output")
+    j.set_defaults(func=cmd_join)
 
     i = sub.add_parser("info", help="short stats about a file")
     i.add_argument("input")
