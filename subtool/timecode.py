@@ -1,6 +1,6 @@
 import re
 
-_TIME_RE = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})$")
+_TIME_RE = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d{1,3}))?$")
 
 
 def parse_time(s):
@@ -9,7 +9,7 @@ def parse_time(s):
     if not m:
         raise ValueError(f"bad timecode: {s!r}")
     h, mnt, sec, frac = m.groups()
-    ms = int(frac.ljust(3, "0"))
+    ms = int((frac or "0").ljust(3, "0"))
     return ((int(h or 0) * 60 + int(mnt)) * 60 + int(sec)) * 1000 + ms
 
 
