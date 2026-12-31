@@ -8,7 +8,7 @@ from .timecode import format_time, parse_offset
 
 
 def cmd_convert(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     if args.output:
         save_file(cues, args.output, args.to)
     else:
@@ -24,7 +24,7 @@ def write_out(cues, args):
 
 
 def cmd_shift(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     write_out(shift(cues, parse_offset(args.offset)), args)
 
 
@@ -37,7 +37,7 @@ def parse_factor(s):
 
 
 def cmd_stretch(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     anchor = parse_offset(args.anchor) if args.anchor else 0
     write_out(stretch(cues, parse_factor(args.factor), anchor), args)
 
@@ -59,19 +59,19 @@ def parse_point(s, cues):
 
 
 def cmd_sync(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     a = parse_point(args.first, cues)
     b = parse_point(args.second, cues)
     write_out(sync(cues, a[0], a[1], b[0], b[1]), args)
 
 
 def cmd_wrap(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     write_out(wrap(cues, args.width, args.lines), args)
 
 
 def cmd_join(args):
-    parts = [load_file(f) for f in args.inputs]
+    parts = [load_file(f, args.encoding) for f in args.inputs]
     offsets = None
     if args.keep:
         offsets = [0] * len(parts)
@@ -87,7 +87,7 @@ def cmd_join(args):
 
 
 def cmd_info(args):
-    cues = load_file(args.input)
+    cues = load_file(args.input, args.encoding)
     if not cues:
         print("no cues")
         return
@@ -102,15 +102,17 @@ def cmd_info(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="subtool", description="fix srt/vtt subtitles")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--encoding", help="input encoding, by default utf-8 or cp1251")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("convert", help="srt to vtt and back")
+    c = sub.add_parser("convert", parents=[common], help="srt to vtt and back")
     c.add_argument("input")
     c.add_argument("-o", "--output")
     c.add_argument("--to", choices=["srt", "vtt"])
     c.set_defaults(func=cmd_convert)
 
-    s = sub.add_parser("shift", help="move all cues by N ms")
+    s = sub.add_parser("shift", parents=[common], help="move all cues by N ms")
     s.add_argument("input")
     s.add_argument("offset", help="like 1.5s, -200ms, 2m or 00:00:01,500")
     s.add_argument("-o", "--output")
@@ -118,28 +120,28 @@ def main(argv=None):
     # so "-1.5s" is read as a value and not as an option
     s._negative_number_matcher = re.compile(r"^-\d")
 
-    st = sub.add_parser("stretch", help="multiply all times by a factor")
+    st = sub.add_parser("stretch", parents=[common], help="multiply all times by a factor")
     st.add_argument("input")
     st.add_argument("factor", help="like 1.04 or fps pair 23.976:25")
     st.add_argument("--anchor", help="time that stays in place, default 0")
     st.add_argument("-o", "--output")
     st.set_defaults(func=cmd_stretch)
 
-    sy = sub.add_parser("sync", help="fix timing by two known points")
+    sy = sub.add_parser("sync", parents=[common], help="fix timing by two known points")
     sy.add_argument("input")
     sy.add_argument("first", help="cue number or time = correct time, like 3=00:00:12,000")
     sy.add_argument("second", help="same for a cue near the end")
     sy.add_argument("-o", "--output")
     sy.set_defaults(func=cmd_sync)
 
-    w = sub.add_parser("wrap", help="break long lines")
+    w = sub.add_parser("wrap", parents=[common], help="break long lines")
     w.add_argument("input")
     w.add_argument("-w", "--width", type=int, default=42, help="max chars in a line (42)")
     w.add_argument("-l", "--lines", type=int, default=2, help="max lines in a cue (2)")
     w.add_argument("-o", "--output")
     w.set_defaults(func=cmd_wrap)
 
-    j = sub.add_parser("join", help="glue several parts into one file")
+    j = sub.add_parser("join", parents=[common], help="glue several parts into one file")
     j.add_argument("inputs", nargs="+")
     j.add_argument("--offset", action="append",
                    help="start of each part in the full video, repeat for every file")
@@ -148,7 +150,7 @@ def main(argv=None):
     j.add_argument("-o", "--output")
     j.set_defaults(func=cmd_join)
 
-    i = sub.add_parser("info", help="short stats about a file")
+    i = sub.add_parser("info", parents=[common], help="short stats about a file")
     i.add_argument("input")
     i.set_defaults(func=cmd_info)
 

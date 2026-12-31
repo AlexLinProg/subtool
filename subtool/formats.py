@@ -25,8 +25,20 @@ def dump(cues, fmt):
     return WRITERS[fmt](cues)
 
 
-def load_file(path):
-    text = Path(path).read_text(encoding="utf-8-sig")
+def decode(data, encoding=None):
+    if encoding:
+        return data.decode(encoding)
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        # old russian subs are often in windows-1251
+        return data.decode("cp1251")
+
+
+def load_file(path, encoding=None):
+    text = decode(Path(path).read_bytes(), encoding)
     return parse(text, filename=str(path))
 
 
