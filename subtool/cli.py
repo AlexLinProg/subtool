@@ -5,6 +5,7 @@ import sys
 from .formats import detect_format, dump, load_file, save_file
 from .ops import fix, join, shift, stretch, sync, wrap
 from .timecode import format_time, parse_offset
+from .wrap import visible_len
 
 
 def cmd_convert(args):
@@ -99,13 +100,16 @@ def cmd_info(args):
     if not cues:
         print("no cues")
         return
-    longest = max((len(line) for c in cues for line in c.lines), default=0)
-    overlaps = sum(1 for a, b in zip(cues, cues[1:]) if b.start < a.end)
+    ordered = sorted(cues, key=lambda c: c.start)
+    longest = max((visible_len(line) for c in cues for line in c.lines), default=0)
+    overlaps = sum(1 for a, b in zip(ordered, ordered[1:]) if b.start < a.end)
     print(f"cues:     {len(cues)}")
-    print(f"first:    {format_time(cues[0].start)}")
+    print(f"first:    {format_time(ordered[0].start)}")
     print(f"last end: {format_time(max(c.end for c in cues))}")
     print(f"longest line: {longest} chars")
     print(f"overlaps: {overlaps}")
+    if ordered != cues:
+        print("cues are not in order (subtool fix will sort them)")
 
 
 def main(argv=None):
