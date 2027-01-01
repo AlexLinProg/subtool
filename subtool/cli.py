@@ -3,7 +3,7 @@ import re
 import sys
 
 from .formats import detect_format, dump, load_file, save_file
-from .ops import join, shift, stretch, sync, wrap
+from .ops import fix, join, shift, stretch, sync, wrap
 from .timecode import format_time, parse_offset
 
 
@@ -89,6 +89,11 @@ def cmd_join(args):
     write_out(cues, args)
 
 
+def cmd_fix(args):
+    cues = load_file(args.input, args.encoding)
+    write_out(fix(cues, parse_offset(args.gap)), args)
+
+
 def cmd_info(args):
     cues = load_file(args.input, args.encoding)
     if not cues:
@@ -152,6 +157,12 @@ def main(argv=None):
     j.add_argument("--keep", action="store_true", help="don't move anything, just merge")
     j.add_argument("-o", "--output")
     j.set_defaults(func=cmd_join)
+
+    f = sub.add_parser("fix", parents=[common], help="sort, drop empty cues, cut overlaps")
+    f.add_argument("input")
+    f.add_argument("--gap", default="0", help="min pause between cues, like 80ms")
+    f.add_argument("-o", "--output")
+    f.set_defaults(func=cmd_fix)
 
     i = sub.add_parser("info", parents=[common], help="short stats about a file")
     i.add_argument("input")

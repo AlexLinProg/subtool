@@ -78,3 +78,18 @@ def join(parts, offsets=None, gap=0):
             pos = max(c.end for c in moved) + gap
     out.sort(key=lambda c: (c.start, c.end))
     return out
+
+
+def fix(cues, min_gap=0):
+    """Sort cues, drop empty ones and cut overlaps so the next cue
+    starts min_gap ms after the previous one ends"""
+    cues = sorted((c for c in cues if c.text.strip() and c.end > c.start),
+                  key=lambda c: (c.start, c.end))
+    out = []
+    for i, c in enumerate(cues):
+        if i + 1 < len(cues):
+            limit = cues[i + 1].start - min_gap
+            if c.end > limit and limit > c.start:
+                c = replace(c, end=limit)
+        out.append(c)
+    return out
