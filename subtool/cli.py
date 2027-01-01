@@ -30,10 +30,13 @@ def cmd_shift(args):
 
 def parse_factor(s):
     # "1.04" or "23.976:25" (fps the subs were made for : fps of the video)
-    if ":" in s:
-        a, b = s.split(":", 1)
-        return float(a) / float(b)
-    return float(s)
+    try:
+        if ":" in s:
+            a, b = s.split(":", 1)
+            return float(a) / float(b)
+        return float(s)
+    except (ValueError, ZeroDivisionError):
+        raise ValueError(f"bad factor {s!r}, use 1.04 or 23.976:25") from None
 
 
 def cmd_stretch(args):
@@ -155,8 +158,16 @@ def main(argv=None):
     i.set_defaults(func=cmd_info)
 
     args = p.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except OSError as e:
+        print(f"subtool: error: {e.filename}: {e.strerror}", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"subtool: error: {e}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

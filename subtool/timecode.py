@@ -34,4 +34,7 @@ def parse_offset(s):
         ms = round(float(num) * mult)
         return -ms if sign == "-" else ms
     sign = -1 if s.startswith("-") else 1
-    return sign * parse_time(s.lstrip("+-"))
+    try:
+        return sign * parse_time(s.lstrip("+-"))
+    except ValueError:
+        raise ValueError(f"bad time {s!r}, use 1.5s, -200ms or 00:00:01,500") from None
