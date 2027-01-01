@@ -10,7 +10,7 @@ def parse_srt(text):
     cues = []
     cur = None
     buf = []
-    for line in text.splitlines():
+    for num, line in enumerate(text.splitlines(), 1):
         m = TIMING_RE.match(line)
         if m:
             ident = ""
@@ -19,7 +19,10 @@ def parse_srt(text):
             if cur:
                 cur.text = "\n".join(buf).strip("\n")
                 cues.append(cur)
-            cur = Cue(parse_time(m.group(1)), parse_time(m.group(2)), "", ident)
+            try:
+                cur = Cue(parse_time(m.group(1)), parse_time(m.group(2)), "", ident)
+            except ValueError as e:
+                raise ValueError(f"line {num}: {e}") from None
             buf = []
         elif cur is not None:
             buf.append(line.rstrip())

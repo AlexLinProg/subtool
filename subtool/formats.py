@@ -39,7 +39,13 @@ def decode(data, encoding=None):
 
 def load_file(path, encoding=None):
     text = decode(Path(path).read_bytes(), encoding)
-    return parse(text, filename=str(path))
+    try:
+        cues = parse(text, filename=str(path))
+    except ValueError as e:
+        raise ValueError(f"{path}: {e}") from None
+    if not cues and text.strip():
+        raise ValueError(f"{path}: no subtitles found, is it really srt or vtt?")
+    return cues
 
 
 def save_file(cues, path, fmt=None):
